@@ -1,4 +1,4 @@
-# Journal 0.3.7 by Kxteel [jpver 0.3.4 by Tsukasa]
+# Journal 0.3.7 by Kxteel [jpver 0.3.5 by Tsukasa]
 
 <img src="Journal/assets/journal_icon.png" alt="クエストブック" width="128">
 
@@ -55,8 +55,8 @@ VanaCoreは、Ashitaと同じ呼び出しができる場合に使う想定です
 
 ## 使い方
 
-- `/journal` でミッションを開きます。
-- `/journal quest` でクエストを開きます。
+- `/journal` でミッションを開きます。すでに開いているときは閉じます。
+- `/journal quest` でクエストを開きます。すでに開いているときは閉じます。
 - `/journal pin` で、ピン留めした項目を追う小さな窓を出したり隠したりします。開いている項目は `/journal pin add` でピン留めできます。
 - `/journal settings` で設定を開きます。
 - `/journal notes` でメモを開きます。名声は、設定の隣のメニューから開きます。
@@ -92,6 +92,6 @@ Journalを閉じると、クエストブックの絵が出ます。クリック�
 
 ## ライセンス
 
-Journalの原著作権は Copyright (c) 2026 Kxteel です。元のMIT許諾は [Journal/LICENSE](Journal/LICENSE) に原文のままあります。日本語版の表示は [jpver 0.3.4 by Tsukasa] です。プログラムの版番号は 0.3.7 です。
+Journalの原著作権は Copyright (c) 2026 Kxteel です。元のMIT許諾は [Journal/LICENSE](Journal/LICENSE) に原文のままあります。日本語版の表示は [jpver 0.3.5 by Tsukasa] です。プログラムの版番号は 0.3.7 です。
 
 ソースをまとめた配布物は GPLv3 です。全文は [Journal/COPYING](Journal/COPYING) にあります。無保証で、条件に従えば見ること、変えること、再配布ができます。MIT、BSD、OFLの各通知は [Journal/THIRD_PARTY_NOTICES.md](Journal/THIRD_PARTY_NOTICES.md) と [Journal/licenses](Journal/licenses) に残しています。これらの通知は消さないでください。

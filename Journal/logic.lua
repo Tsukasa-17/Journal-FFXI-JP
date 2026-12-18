@@ -6794,6 +6794,46 @@ end
 -- Commands
 
 function M.HandleCommand(e)
+    -- /journal and /journal quest open the book in one mode. The same
+    -- command closes it when the book is already open, including the mini
+    -- icon that the close button leaves behind. These stay inside the
+    -- command so the file does not add more locals to the main chunk.
+    local function journal_book_open()
+        local state =
+            M.GetJournalWindowState()
+
+        return state ~= nil
+            and state.visible == true
+    end
+
+    local function open_journal_book(mode)
+        M.SetJournalMode(mode)
+        M.HideJournalMini()
+        M.ShowJournal()
+
+        if type(M.journal_open_hook) == 'function' then
+            M.journal_open_hook()
+        end
+    end
+
+    local function close_journal_book()
+        M.HideJournal()
+        M.ShowJournalMini()
+
+        if type(M.journal_close_hook) == 'function' then
+            M.journal_close_hook()
+        end
+    end
+
+    local function toggle_journal_book(mode)
+        if journal_book_open() then
+            close_journal_book()
+            return
+        end
+
+        open_journal_book(mode)
+    end
+
     local args = e.command:args()
 
     if #args == 0
@@ -6806,8 +6846,7 @@ function M.HandleCommand(e)
     e.blocked = true
 
     if #args == 1 then
-        M.SetJournalMode(1)
-        M.ShowJournal()
+        toggle_journal_book(1)
         return
     end
 
@@ -6818,7 +6857,7 @@ function M.HandleCommand(e)
         M.ToggleHelp()
 
         require('encoding').chat_print(i18n.t('[Journal] Commands:'))
-        require('encoding').chat_print(i18n.t('/journal - Open Mission Journal'))
+        require('encoding').chat_print(i18n.t('/journal - Open or close the Mission Journal'))
         require('encoding').chat_print(i18n.t('/journal help - Show help'))
         require('encoding').chat_print(i18n.t('/journal settings - Open the settings window'))
         require('encoding').chat_print(i18n.t('/journal guide - Open the guide for new adventurers'))
@@ -6830,7 +6869,7 @@ function M.HandleCommand(e)
         require('encoding').chat_print(i18n.t('/journal compass [off|reset|debug] - Show or hide the compass (reset: fit the window to its content)'))
         require('encoding').chat_print(i18n.t('/journal mark [on|off|debug] - Arrow over the NPC of the compass in the game (prototype)'))
         require('encoding').chat_print(i18n.t('/journal alert [quest|mission] [done] - Preview the alerts'))
-        require('encoding').chat_print(i18n.t('/journal quest - Open Quest Journal'))
+        require('encoding').chat_print(i18n.t('/journal quest - Open or close the Quest Journal'))
         require('encoding').chat_print(i18n.t('/journal questdump [on|off|snap|diff|watch] - Record quest log bits (off by default)'))
         require('encoding').chat_print(i18n.t('/journal npcpos - Save the targeted NPC position'))
         require('encoding').chat_print(i18n.t('/journal pin - Toggle pinned tracker'))
@@ -7069,8 +7108,8 @@ function M.HandleCommand(e)
     end
 
     if command == 'quest' then
-        M.SetJournalMode(2)
-        M.ShowJournal()
+        toggle_journal_book(2)
+        return
     end
 end
 

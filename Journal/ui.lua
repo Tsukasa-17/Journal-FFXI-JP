@@ -568,6 +568,20 @@ local function close_popups()
     progress_open = false
 end
 
+-- The chat command closes the book outside this draw. Use the same
+-- cleanup as the close button, and put the window back when it opens.
+logic.journal_close_hook = function()
+    close_popups()
+    reset_repeat()
+
+    journal_mini_restore_window = true
+end
+
+logic.journal_open_hook = function()
+    journal_restore_window = true
+    journal_mini_restore_window = true
+end
+
 local function initialize_game_visibility()
     if game_visibility_initialized then
         return
@@ -9539,7 +9553,7 @@ local function draw_journal_help()
         local help = {
             {
                 '/journal',
-                tx('Open the Mission Journal.'),
+                tx('Open the Mission Journal, or close it when it is open.'),
             },
             {
                 '/journal settings',
@@ -9567,7 +9581,7 @@ local function draw_journal_help()
             },
             {
                 '/journal quest',
-                tx('Open the Quest Journal.'),
+                tx('Open the Quest Journal, or close it when it is open.'),
             },
             {
                 '/journal pin',
