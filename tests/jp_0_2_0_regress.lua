@@ -330,8 +330,9 @@ handler({
 check('loaded text clamped', math.abs(logic.GetPinTextScale() - 4) < 0.0001)
 
 local credit = require('jp_credit')
-check('jp credit 0.3.4', credit.version == '0.3.4' and credit.display('0.3.7'):find('0.3.7', 1, true) ~= nil)
-check('jp credit keeps tsukasa', credit.display('0.3.7'):find('[jpver 0.3.4 by Tsukasa]', 1, true) ~= nil)
+check('jp credit 0.3.5', credit.version == '0.3.5' and credit.display('0.3.7'):find('0.3.7', 1, true) ~= nil)
+check('jp credit keeps tsukasa', credit.display('0.3.7'):find('[jpver 0.3.5 by Tsukasa]', 1, true) ~= nil)
+check('jp credit fallback is addon version', credit.display():find('Journal 0.3.7 by Kxteel [jpver 0.3.5 by Tsukasa]', 1, true) ~= nil)
 check('jp contributor hando', credit.contributor_line:find('協力者: hando', 1, true) ~= nil)
 local mini_src = io.open('/workspace/Journal/mini_icon.lua'):read('*a')
 check('book has no tooltip', mini_src:find('BeginTooltip', 1, true) == nil and mini_src:find('SetTooltip', 1, true) == nil)
@@ -868,6 +869,130 @@ handler(fresh_split)
 logic.Unload()
 check('unset split is not stored', fresh_split.journal_details_ratio == nil)
 check('unset split leaves width', fresh_split.journal_width == 800)
+
+local function journal_command(line)
+    local args = {}
+    for word in tostring(line):gmatch('%S+') do
+        args[#args + 1] = word
+    end
+    local event = {
+        blocked = false,
+        command = { args = function() return args end },
+    }
+    logic.HandleCommand(event)
+    return event
+end
+
+logic.HideJournal()
+logic.SetJournalMode(2)
+logic.HideJournalMini()
+local book_geo = logic.GetJournalWindowState()
+local book_hooks = { open = 0, close = 0 }
+logic.journal_open_hook = function()
+    book_hooks.open = book_hooks.open + 1
+end
+logic.journal_close_hook = function()
+    book_hooks.close = book_hooks.close + 1
+end
+
+local opened_mission = journal_command('/journal')
+local mission_book = logic.GetJournalWindowState()
+check('journal opens when closed',
+    opened_mission.blocked == true
+    and mission_book.visible == true
+    and logic.GetJournalMode() == 1
+    and logic.GetJournalMiniState().visible == false
+    and book_hooks.open == 1
+    and book_hooks.close == 0)
+check('journal open keeps place',
+    mission_book.x == book_geo.x
+    and mission_book.y == book_geo.y
+    and mission_book.width == book_geo.width
+    and mission_book.height == book_geo.height)
+
+local closed_mission = journal_command('/Journal')
+local hidden_mission = logic.GetJournalWindowState()
+check('journal closes when open',
+    closed_mission.blocked == true
+    and hidden_mission.visible == false
+    and logic.GetJournalMode() == 1
+    and logic.GetJournalMiniState().visible == true
+    and book_hooks.open == 1
+    and book_hooks.close == 1)
+check('journal close keeps place',
+    hidden_mission.x == book_geo.x
+    and hidden_mission.y == book_geo.y
+    and hidden_mission.width == book_geo.width
+    and hidden_mission.height == book_geo.height)
+
+journal_command('/journal')
+local pin_was = logic.GetPinState().visible
+journal_command('/journal pin')
+check('pin command leaves the book open',
+    logic.GetJournalWindowState().visible == true
+    and logic.GetJournalMode() == 1
+    and logic.GetPinState().visible ~= pin_was)
+journal_command('/journal pin')
+
+journal_command('/journal quest')
+check('quest command closes an open book',
+    logic.GetJournalWindowState().visible == false
+    and logic.GetJournalMode() == 1
+    and logic.GetJournalMiniState().visible == true
+    and book_hooks.close == 2)
+
+local opened_quest = journal_command('/journal quest')
+check('quest opens when closed',
+    opened_quest.blocked == true
+    and logic.GetJournalWindowState().visible == true
+    and logic.GetJournalMode() == 2
+    and logic.GetJournalMiniState().visible == false
+    and book_hooks.open == 3)
+
+journal_command('/JOURNAL QUEST')
+check('quest closes when open',
+    logic.GetJournalWindowState().visible == false
+    and logic.GetJournalMode() == 2
+    and logic.GetJournalMiniState().visible == true
+    and book_hooks.close == 3)
+
+journal_command('/journal')
+check('journal opens missions from a closed quest book',
+    logic.GetJournalWindowState().visible == true
+    and logic.GetJournalMode() == 1
+    and logic.GetJournalMiniState().visible == false)
+
+journal_command('/journal')
+journal_command('/journal quest')
+journal_command('/journal')
+check('journal closes a quest book without switching mode',
+    logic.GetJournalWindowState().visible == false
+    and logic.GetJournalMode() == 2
+    and logic.GetJournalMiniState().visible == true)
+
+logic.HideJournal()
+journal_command('/journal active')
+check('active still opens the book',
+    logic.GetJournalWindowState().visible == true
+    and logic.GetActiveOpen() == true
+    and logic.GetActiveTab() == 'active')
+logic.SetActiveOpen(false)
+
+check('help mission ja',
+    i18n.t('/journal - Open or close the Mission Journal')
+        == '/journal - ミッション Journal を開閉します')
+check('help quest ja',
+    i18n.t('/journal quest - Open or close the Quest Journal')
+        == '/journal quest - クエスト Journal を開閉します')
+check('help window mission ja',
+    i18n.t('Open the Mission Journal, or close it when it is open.')
+        == 'ミッション Journal を開きます。開いているときは閉じます。')
+check('help window quest ja',
+    i18n.t('Open the Quest Journal, or close it when it is open.')
+        == 'クエスト Journal を開きます。開いているときは閉じます。')
+check('readme toggles the book', readme:find('すでに開いているときは閉じます', 1, true) ~= nil)
+check('ui closes with the book command', ui_src:find('journal_close_hook', 1, true) ~= nil)
+check('addon version stays 0.3.7', journal_src:find("addon.version = '0.3.7'", 1, true) ~= nil)
 
 if fails > 0 then
     io.write('FAILED ', fails, '\n')
